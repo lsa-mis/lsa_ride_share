@@ -1,4 +1,6 @@
 class ReservationsController < ApplicationController
+  include ApprovedDriversQuery
+
   before_action :auth_user
   before_action :set_calendar_reservations, only: %i[ index week_calendar ]
   before_action :set_reservation, only: %i[ show edit update
@@ -90,6 +92,67 @@ class ReservationsController < ApplicationController
     render :email_form, status: 422
   end
 
+  def email_to_drivers
+    authorize Reservation
+    # values used by the system_reports/filter_form partial
+    @report_type = "approved_drivers"
+    @show_program_filter = true
+    @terms = Term.sorted
+    @term_id = params[:term_id].present? ? params[:term_id].to_i : Term.current.first&.id
+    @unit_id = params[:unit_id].to_i if params[:unit_id].present?
+    @programs = Program.where(unit_id: @unit_id || session[:unit_ids]).data(@term_id).order(:title)
+
+    if params[:commit] && @unit_id && @term_id
+      unit = @units.find(@unit_id)
+      term = Term.find(@term_id)
+      records = ActiveRecord::Base.connection.exec_query(approved_drivers_sql(term.id, unit.id, params[:program_id]))
+      @headers = records.columns
+      @data = records.rows
+      @metrics = { ' ' => "Approved Drivers for #{unit.name} #{term.name}", 'Total' => records.count }
+    end
+  end
+
+  def selected_drivers
+    authorize Reservation
+    report_params = { term_id: params[:term_id], unit_id: params[:unit_id], program_id: params[:program_id],
+                      commit: "Run Report", format: "html" }
+    @selected_drivers = selected_drivers_params(:drivers)
+    if @selected_drivers.blank?
+      redirect_to email_to_drivers_path(report_params), alert: "Please select at least one driver."
+      return
+    end
+    @term_id = params[:term_id]
+    @unit_id = params[:unit_id]
+    @program_id = params[:program_id]
+    render :email_form, status: 422
+  end
+
+  def send_email_to_selected_drivers
+    authorize Reservation
+    # { "Student" => [uniqnames], "Instructor" => [uniqnames], "Manager" => [uniqnames] }
+    selected_drivers_students = params[:selected_drivers][:Student]
+    selected_drivers_managers = params[:selected_drivers][:Instructor] || []
+    selected_drivers_managers += params[:selected_drivers][:Manager] || []
+    message = params[:message]
+    subject = params[:subject]
+    unit_id = params[:unit_id]
+
+    report_params = { term_id: params[:term_id], unit_id: params[:unit_id], program_id: params[:program_id],
+                      commit: "Run Report", format: "html" }
+    # TODO: send params[:subject] and params[:message] to selected_drivers (uniqnames)
+    selected_drivers_students.each do |uniqname|
+      driver = Student.find_by(uniqname: uniqname)
+      ReservationMailer.with(unit_id: unit_id, driver: driver, subject: subject, message: message, type: "student", user: current_user).to_selected_drivers.deliver_now
+    end
+    selected_drivers_managers.each do |uniqname|
+      driver = Manager.find_by(uniqname: uniqname)
+      ReservationMailer.with(unit_id: unit_id, driver: driver, subject: subject, message: message, type: "manager", user: current_user).to_selected_drivers.deliver_now
+    end
+    ReservationMailer.with(unit_id: unit_id,subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students, selected_drivers_managers).deliver_now
+    redirect_to email_to_drivers_path(report_params), notice: "Emails were sent." 
+    # redirect_to email_to_drivers_path(report_params), notice: "Sending email to #{selected_drivers.count} driver(s) is not implemented yet."
+  end
+
   def import_reservations_page
     if params[:unit_id].present?
       @unit_id = params[:unit_id]
@@ -128,6 +191,7 @@ class ReservationsController < ApplicationController
     message = params[:message]
     day = params[:day].to_date
     authorize Reservation
+    fail
     @selected_reservations.each do |id|
       reservation = Reservation.find(id)
       ReservationMailer.with(reservation: reservation, subject: subject, message: message, user: current_user).to_selected_reservations.deliver_now
@@ -828,6 +892,13 @@ class ReservationsController < ApplicationController
     def set_reservation
       @reservation = Reservation.unscoped.find(params[:id])
       authorize @reservation
+    end
+
+    # Selected drivers grouped by driver_type: { "Student" => ["uniqname1", ...], "Manager" => [...] }
+    def selected_drivers_params(key)
+      params.fetch(key, {}).permit(Student: [], Instructor: [], Manager: []).to_h
+        .transform_values { |uniqnames| uniqnames.compact_blank.uniq }
+        .compact_blank
     end
 
     def set_terms_and_units

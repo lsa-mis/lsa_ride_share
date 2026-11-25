@@ -1,7 +1,7 @@
 class ReservationMailer < ApplicationMailer
-  before_action :set_reservation, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report ]
-  before_action :set_driver_name, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report ]
-  before_action :set_passengers, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report ]
+  before_action :set_reservation, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report to_selected_drivers to_selected_drivers_copy_to_admin]
+  before_action :set_driver_name, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report to_selected_drivers to_selected_drivers_copy_to_admin]
+  before_action :set_passengers, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report to_selected_drivers to_selected_drivers_copy_to_admin]
   include MailerHelper
 
   def car_reservation_created(conflict_days_message = " ")
@@ -152,6 +152,28 @@ class ReservationMailer < ApplicationMailer
     user = params[:user]
     unit_email = reservation.program.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
     mail(to: unit_email, subject: subject)
+  end
+
+  def to_selected_drivers
+    subject = params[:subject]
+    @message = params[:message]
+    @unit = Unit.find(params[:unit_id])
+    @driver = params[:driver]
+    @recipient = email_address(@driver)
+    @unit_email = @unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @email_type = "admin"
+    mail(to: @recipient, subject: subject)
+  end
+
+  def to_selected_drivers_copy_to_admin(selected_drivers_students, selected_drivers_managers)
+    @selected_drivers_students = selected_drivers_students
+    @selected_drivers_managers = selected_drivers_managers
+    subject = "Admin copy: " + params[:subject]
+    @message = params[:message]
+    @user = params[:user]
+    @unit = Unit.find(params[:unit_id])
+    @unit_email = @unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    mail(to: @unit_email, subject: subject)
   end
 
   def import_reservations_report

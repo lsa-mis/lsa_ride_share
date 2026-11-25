@@ -77,6 +77,9 @@ Rails.application.routes.draw do
   get 'cancel_reservation/:id', to: 'reservations#cancel_reservation', as: :cancel_reservation
   post 'import_reservations', to: 'reservations#import_reservations', as: :import_reservations
   get 'import_reservations_page/', to: 'reservations#import_reservations_page', as: :import_reservations_page
+  get 'email_to_drivers/', to: 'reservations#email_to_drivers', as: :email_to_drivers
+  post 'selected_drivers/', to: 'reservations#selected_drivers', as: :selected_drivers
+  get 'send_email_to_selected_drivers/', to: 'reservations#send_email_to_selected_drivers', as: :send_email_to_selected_drivers
 
   resources :cars, except: [:destroy] do
     resources :notes, module: :cars
