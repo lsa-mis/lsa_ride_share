@@ -131,7 +131,7 @@ class ReservationsController < ApplicationController
     unit = @units.find_by(id: params[:unit_id])
     term = Term.find_by(id: params[:term_id])
     if unit.nil? || term.nil?
-      redirect_to email_to_drivers_path(drivers_report_params), alert: "Please select a valid unit and term.", status: :see_other
+      redirect_to email_to_drivers_path, alert: "Please select a valid unit and term.", status: :see_other
       return
     end
     unit_id = unit.id
