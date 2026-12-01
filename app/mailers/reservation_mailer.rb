@@ -158,8 +158,8 @@ class ReservationMailer < ApplicationMailer
     subject = params[:subject]
     @message = params[:message]
     @unit = Unit.find(params[:unit_id])
-    @driver = params[:driver]
-    @recipient = email_address(@driver)
+    @name = params[:name]
+    @recipient = "#{params[:uniqname]}@umich.edu"
     @unit_email = @unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
     @email_type = "admin"
     mail(to: @recipient, subject: subject)

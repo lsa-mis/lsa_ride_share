@@ -142,19 +142,17 @@ class ReservationsController < ApplicationController
     # TODO: send params[:subject] and params[:message] to selected_drivers (uniqnames)
     # { student.uniqname => student.name, ... }
     selected_drivers_students_hash = {}
-    selected_drivers_students.each do |uniqname|
-      driver = Student.find_by(uniqname: uniqname)
-      next unless driver
-      selected_drivers_students_hash[driver.uniqname] = driver.name
-      ReservationMailer.with(unit_id: unit_id, driver: driver, subject: subject, message: message, type: "student", user: current_user).to_selected_drivers.deliver_now
+    Student.where(uniqname: selected_drivers_students).each do |student|
+      selected_drivers_students_hash[student.uniqname] ||= student.name
     end
     # { manager.uniqname => manager.name, ... }
     selected_drivers_managers_hash = {}
-    selected_drivers_managers.uniq.each do |uniqname|
-      driver = Manager.find_by(uniqname: uniqname)
-      next unless driver
-      selected_drivers_managers_hash[driver.uniqname] = driver.name
-      ReservationMailer.with(unit_id: unit_id, driver: driver, subject: subject, message: message, type: "manager", user: current_user).to_selected_drivers.deliver_now
+    Manager.where(uniqname: selected_drivers_managers.uniq).each do |manager|
+      selected_drivers_managers_hash[manager.uniqname] ||= manager.name
+    end
+
+    selected_drivers_students_hash.merge(selected_drivers_managers_hash).each do |uniqname, name|
+      ReservationMailer.with(unit_id: unit_id, uniqname: uniqname, name: name, subject: subject, message: message, user: current_user).to_selected_drivers.deliver_now
     end
     ReservationMailer.with(unit_id: unit_id,subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students_hash, selected_drivers_managers_hash).deliver_now
     redirect_to email_to_drivers_path(report_params), notice: "Emails were sent." 
