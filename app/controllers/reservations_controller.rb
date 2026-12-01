@@ -94,7 +94,6 @@ class ReservationsController < ApplicationController
 
   def email_to_drivers
     authorize Reservation
-    @show_program_filter = true
     @terms = Term.sorted
     @term_id = params[:term_id].present? ? params[:term_id].to_i : Term.current.first&.id
     @unit_id = params[:unit_id].to_i if params[:unit_id].present?

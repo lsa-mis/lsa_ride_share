@@ -118,7 +118,6 @@ export default class extends Controller {
   }
 
   saveLink() {
-    if (!this.hasFormatTarget) return
     // Clear any previous custom validation message on the format field
     if (this.formatTarget && typeof this.formatTarget.setCustomValidity === "function") {
       this.formatTarget.setCustomValidity("");
@@ -152,7 +151,7 @@ export default class extends Controller {
     else {
       var student = ""
     }
-    var report_type = this.hasReport_typeTarget ? this.report_typeTarget.value : ""
+    var report_type = this.report_typeTarget.value
 
     var needsAmp = false
     var a = document.getElementById('csv_link');
@@ -214,7 +213,7 @@ export default class extends Controller {
     // console.log("submit form")
     let term = this.termTarget.value
     let unit = this.unitTarget.value
-    let report_type = this.hasReport_typeTarget ? this.report_typeTarget.value : ""
+    let report_type = this.report_typeTarget.value
     let error_text = document.getElementById('error_text')
     error_text.innerHTML = ""
     if(term == "" || unit == "") {
@@ -276,7 +275,6 @@ export default class extends Controller {
   }
 
   enableCSVOption() {
-    if (!this.hasFormatTarget) return
     let csvOption = this.formatTarget.querySelector('option[value="csv"]')
     if (csvOption) {
       csvOption.disabled = false
@@ -285,7 +283,6 @@ export default class extends Controller {
   }
 
   disableCSVOption() {
-    if (!this.hasFormatTarget) return
     let csvOption = this.formatTarget.querySelector('option[value="csv"]')
     if (csvOption) {
       csvOption.disabled = true

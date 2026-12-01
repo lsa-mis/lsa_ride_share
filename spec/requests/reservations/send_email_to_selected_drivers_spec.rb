@@ -19,6 +19,23 @@ RSpec.describe "ReservationsController#send_email_to_selected_drivers", type: :r
     ActionMailer::Base.deliveries.clear
   end
 
+  describe "GET email_to_drivers" do
+    it "renders the search form" do
+      get email_to_drivers_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('data-controller="driversfilter"', "Get Drivers")
+      expect(response.body).not_to include("csv_link")
+    end
+
+    it "lists approved drivers after a search" do
+      get email_to_drivers_path(term_id: term.id, unit_id: unit.id, program_id: "", commit: "Get Drivers")
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(approved_student.uniqname, "Send Email to Selected Drivers")
+    end
+  end
+
   def recipients
     ActionMailer::Base.deliveries.flat_map(&:to)
   end
