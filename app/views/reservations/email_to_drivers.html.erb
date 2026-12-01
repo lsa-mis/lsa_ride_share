@@ -1,12 +1,12 @@
 <div class="md:flex justify-between items-center pb-4">
-  <h1>Email to Drivers</h1>
+  <h1>Send Email to Selected Drivers</h1>
 </div>
 <p>Select a term and unit to see all approved drivers.</p>
 
 <div class="py-3">
   <%= render 'select_drivers_form', report_url: email_to_drivers_path %>
 
-  <% if params[:commit] && params[:format] == 'html' %>
+  <% if params[:commit] %>
     <%= render 'drivers_table' %>
   <% end %>
 </div>

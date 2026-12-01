@@ -73,12 +73,10 @@
     </div>
 
   </div>
-  <%= hidden_field_tag :format, "html", "data-systemreport-target": "format" %>
-  <%= form.hidden_field :report_type, value: @report_type, "data-systemreport-target": "report_type" %>
   <input type="hidden" data-systemreport-target="reportRun" value="false">
   <div class="flex gap-3">
     <div class="my-2 fields--display" data-systemreport-target="run_report_button">
-      <%= form.submit "Run Report", data: { disable_with: false }, method: :get, class: "primary_button" %>
+      <%= form.submit "Get Drivers", data: { disable_with: false }, method: :get, class: "primary_button" %>
     </div>
     <div class="fields--hide my-4" data-systemreport-target="download_report_button">
       <a id="csv_link" href="" class="primary_button opacity-50 pointer-events-none">Download Report</a>
