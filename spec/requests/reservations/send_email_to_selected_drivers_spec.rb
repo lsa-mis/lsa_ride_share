@@ -1,0 +1,57 @@
+require 'rails_helper'
+
+RSpec.describe "ReservationsController#send_email_to_selected_drivers", type: :request do
+  let!(:unit) { create(:unit) }
+  let!(:other_unit) { create(:unit) }
+  let!(:term) { create(:term) }
+  let!(:instructor) { create(:manager, mvr_status: "Approved until 2030-01-01") }
+  let!(:program) { create(:program, unit: unit, term: term, instructor: instructor) }
+  let!(:approved_student) { create(:student, program: program, mvr_status: "Approved until 2030-01-01") }
+  let!(:admin_user) { create(:user) }
+
+  let(:base_params) do
+    { term_id: term.id, unit_id: unit.id, program_id: "", subject: "Hello", message: "<div>Test message</div>" }
+  end
+
+  before do
+    stub_admin_access(admin_user, unit)
+    mock_login(admin_user)
+    ActionMailer::Base.deliveries.clear
+  end
+
+  def recipients
+    ActionMailer::Base.deliveries.flat_map(&:to)
+  end
+
+  it "emails the selected approved drivers and sends an admin copy" do
+    post send_email_to_selected_drivers_path, params: base_params.merge(
+      selected_drivers: { Student: [approved_student.uniqname], Instructor: [instructor.uniqname] }
+    )
+
+    expect(response).to have_http_status(:see_other)
+    expect(flash[:notice]).to eq("Emails were sent.")
+    expect(recipients).to include("#{approved_student.uniqname}@umich.edu", "#{instructor.uniqname}@umich.edu")
+    expect(recipients).to include(Unit::DEFAULT_NOTIFICATION_EMAIL)
+    expect(ActionMailer::Base.deliveries.size).to eq(3)
+  end
+
+  it "sends nothing when no drivers are selected" do
+    post send_email_to_selected_drivers_path, params: base_params.merge(
+      selected_drivers: { Student: [""] }
+    )
+
+    expect(response).to have_http_status(:see_other)
+    expect(flash[:alert]).to eq("Please select at least one driver.")
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "sends nothing for a unit the user does not belong to" do
+    post send_email_to_selected_drivers_path, params: base_params.merge(
+      unit_id: other_unit.id, selected_drivers: { Student: [approved_student.uniqname] }
+    )
+
+    expect(response).to have_http_status(:see_other)
+    expect(flash[:alert]).to eq("Please select a valid unit and term.")
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+end

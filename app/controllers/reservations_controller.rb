@@ -129,17 +129,29 @@ class ReservationsController < ApplicationController
 
   def send_email_to_selected_drivers
     authorize Reservation
-    # { "Student" => [uniqnames], "Instructor" => [uniqnames], "Manager" => [uniqnames] }
-    selected_drivers_students = params[:selected_drivers][:Student] || []
-    selected_drivers_managers = params[:selected_drivers][:Instructor] || []
-    selected_drivers_managers += params[:selected_drivers][:Manager] || []
     message = params[:message]
     subject = params[:subject]
-    unit_id = params[:unit_id]
-
     report_params = { term_id: params[:term_id], unit_id: params[:unit_id], program_id: params[:program_id],
                       commit: "Run Report", format: "html" }
-    # TODO: send params[:subject] and params[:message] to selected_drivers (uniqnames)
+
+    # only the user's own units
+    unit = @units.find_by(id: params[:unit_id])
+    term = Term.find_by(id: params[:term_id])
+    if unit.nil? || term.nil?
+      redirect_to email_to_drivers_path(report_params), alert: "Please select a valid unit and term.", status: :see_other
+      return
+    end
+    unit_id = unit.id
+
+    # { "Student" => [uniqnames], "Instructor" => [uniqnames], "Manager" => [uniqnames] }
+    selected = selected_drivers_params(:selected_drivers)
+    selected_drivers_students = Array(selected["Student"])
+    selected_drivers_managers = Array(selected["Instructor"]) + Array(selected["Manager"])
+    if selected_drivers_students.empty? && selected_drivers_managers.empty?
+      redirect_to email_to_drivers_path(report_params), alert: "Please select at least one driver.", status: :see_other
+      return
+    end
+
     # { student.uniqname => student.name, ... }
     selected_drivers_students_hash = {}
     Student.where(uniqname: selected_drivers_students).each do |student|
