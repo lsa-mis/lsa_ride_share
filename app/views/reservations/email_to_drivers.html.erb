@@ -4,7 +4,7 @@
 <p>Select a term and unit to see all approved drivers.</p>
 
 <div class="py-3">
-  <%= render 'system_reports/filter_form', report_url: email_to_drivers_path %>
+  <%= render 'select_drivers_form', report_url: email_to_drivers_path %>
 
   <% if params[:commit] && params[:format] == 'html' %>
     <%= render 'drivers_table' %>
