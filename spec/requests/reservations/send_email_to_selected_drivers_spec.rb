@@ -57,12 +57,16 @@ RSpec.describe "ReservationsController#send_email_to_selected_drivers", type: :r
       post send_email_to_selected_drivers_path, params: base_params.merge(
         selected_drivers: { Student: [approved_student.uniqname], Instructor: [instructor.uniqname] }
       )
-    }.to change(EmailLog, :count).by(2)
+    }.to change(EmailLog, :count).by(3)
 
     logs = EmailLog.where(sent_from_model: "Unit", record_id: unit.id, email_type: "to_selected_drivers")
     expect(logs.pluck(:sent_to)).to contain_exactly("#{approved_student.uniqname}@umich.edu", "#{instructor.uniqname}@umich.edu")
     expect(logs.pluck(:sent_by).uniq).to eq([User.find_by(uniqname: admin_user.uniqname).id])
     expect(logs.pluck(:sent_at)).to all(be_present)
+
+    admin_log = EmailLog.find_by(sent_from_model: "Unit", record_id: unit.id, email_type: "admin_to_selected_drivers")
+    expect(admin_log.sent_to).to eq(Unit::DEFAULT_NOTIFICATION_EMAIL)
+    expect(admin_log.sent_by).to eq(User.find_by(uniqname: admin_user.uniqname).id)
   end
 
   it "sends nothing when no drivers are selected" do

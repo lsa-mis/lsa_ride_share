@@ -176,6 +176,8 @@ class ReservationMailer < ApplicationMailer
     @unit = Unit.find(params[:unit_id])
     @unit_email = @unit.notification_email
     mail(to: @unit_email, subject: subject)
+    EmailLog.create(sent_from_model: "Unit", record_id: @unit.id, email_type: "admin_to_selected_drivers",
+                    sent_to: @unit_email, sent_by: @user.id, sent_at: DateTime.now)
   end
 
   def import_reservations_report
