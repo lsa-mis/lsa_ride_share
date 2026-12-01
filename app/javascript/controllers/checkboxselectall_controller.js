@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["checkbox_all", "checkbox", "form"]
+  static values = { errorMessage: { type: String, default: "Please select reservations." } }
 
   connect() {
     console.log("connect - checkbox select/deselect all")
@@ -32,7 +33,7 @@ export default class extends Controller {
     var checkbox_error_place = document.getElementById('checkbox_error')
     checkbox_error_place.innerHTML = ''
     if (!this.checkboxTargets.map(x => x.checked).includes(true)) {
-      checkbox_error_place.innerHTML = "Please select reservations."
+      checkbox_error_place.innerHTML = this.errorMessageValue
       event.preventDefault()
     }
   }

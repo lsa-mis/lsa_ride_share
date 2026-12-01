@@ -1,4 +1,6 @@
 class SystemReportsController < ApplicationController
+  include ApprovedDriversQuery
+
   before_action :auth_user
   before_action :set_form_values
 
@@ -435,52 +437,7 @@ class SystemReportsController < ApplicationController
       end
 
       if report_type == 'approved_drivers'
-        sql = "SELECT programs.title AS program, 'Student' AS driver_type,
-          students.first_name || ' ' || students.last_name AS driver_name,
-          students.uniqname as uniqname,
-          students.mvr_status,
-          students.canvas_course_complete_date,
-          students.meeting_with_admin_date
-          FROM programs AS programs
-          JOIN students AS students ON programs.id = students.program_id
-          WHERE programs.term_id = #{@term_id} AND programs.unit_id = #{@unit_id}
-            AND students.mvr_status LIKE 'Approved%' 
-            AND students.canvas_course_complete_date IS NOT NULL AND students.meeting_with_admin_date IS NOT NULL"
-        if params[:program_id].present?
-          sql += " AND programs.id = #{params[:program_id].to_i}"
-        end
-        sql += " UNION
-          SELECT programs.title AS program, 'Instructor' AS driver_type,
-          managers.first_name || ' ' || managers.last_name AS driver_name,
-          managers.uniqname as uniqname,
-          managers.mvr_status,
-          managers.canvas_course_complete_date,
-          managers.meeting_with_admin_date
-          FROM programs AS programs
-          JOIN managers AS managers ON programs.instructor_id = managers.id
-          WHERE programs.term_id = #{@term_id} AND programs.unit_id = #{@unit_id}
-            AND managers.mvr_status LIKE 'Approved%' 
-            AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL"
-        if params[:program_id].present?
-          sql += " AND programs.id = #{params[:program_id].to_i}"
-        end
-        sql += " UNION
-          SELECT programs.title AS program, 'Manager' AS driver_type,
-          (managers.first_name || ' ' || managers.last_name) AS driver_name,
-          managers.uniqname as uniqname,
-          managers.mvr_status,
-          managers.canvas_course_complete_date,
-          managers.meeting_with_admin_date
-          FROM programs AS programs
-          JOIN managers_programs ON programs.id = managers_programs.program_id
-          JOIN managers AS managers ON managers.id = managers_programs.manager_id
-          WHERE programs.term_id = #{@term_id} AND programs.unit_id = #{@unit_id}
-            AND managers.mvr_status LIKE 'Approved%'
-            AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL"
-        if params[:program_id].present?
-          sql += " AND programs.id = #{params[:program_id].to_i}"
-        end
-        sql += " ORDER BY program, driver_type, driver_name"
+        sql = approved_drivers_sql(@term_id, @unit_id, params[:program_id])
       end
       return sql
     end
