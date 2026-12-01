@@ -6,7 +6,7 @@
 <div class="py-3">
   <%= render 'select_drivers_form', report_url: email_to_drivers_path %>
 
-  <% if params[:commit] %>
+  <% if @headers %>
     <%= render 'drivers_table' %>
   <% end %>
 </div>

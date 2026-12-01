@@ -96,12 +96,17 @@ class ReservationsController < ApplicationController
     authorize Reservation
     @terms = Term.sorted
     @term_id = params[:term_id].present? ? params[:term_id].to_i : Term.current.first&.id
-    @unit_id = params[:unit_id].to_i if params[:unit_id].present?
+    # only the user's own units
+    unit = @units.find_by(id: params[:unit_id]) if params[:unit_id].present?
+    @unit_id = unit&.id
     @programs = Program.where(unit_id: @unit_id || session[:unit_ids]).data(@term_id).order(:title)
 
-    if params[:commit] && @unit_id && @term_id
-      unit = @units.find(@unit_id)
-      term = Term.find(@term_id)
+    if params[:commit]
+      term = Term.find_by(id: @term_id)
+      if unit.nil? || term.nil?
+        flash.now[:alert] = "Please select a valid unit and term."
+        return
+      end
       records = ActiveRecord::Base.connection.exec_query(approved_drivers_sql(term.id, unit.id, params[:program_id]))
       @headers = records.columns
       @data = records.rows

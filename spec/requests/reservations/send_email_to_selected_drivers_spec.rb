@@ -32,7 +32,26 @@ RSpec.describe "ReservationsController#send_email_to_selected_drivers", type: :r
       get email_to_drivers_path(term_id: term.id, unit_id: unit.id, program_id: "", commit: "Get Drivers")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(approved_student.uniqname, "Send Email to Selected Drivers")
+      expect(response.body).to include(approved_student.uniqname, %q(action="/selected_drivers"))
+    end
+
+    it "shows an alert instead of drivers for a unit the user does not belong to" do
+      other_program = create(:program, unit: other_unit, term: term, title: "Other Unit Program")
+      other_student = create(:student, program: other_program, mvr_status: "Approved until 2030-01-01")
+
+      get email_to_drivers_path(term_id: term.id, unit_id: other_unit.id, program_id: "", commit: "Get Drivers")
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Please select a valid unit and term.")
+      expect(response.body).not_to include(other_student.uniqname, other_program.title)
+    end
+
+    it "shows an alert for a term that does not exist" do
+      get email_to_drivers_path(term_id: 0, unit_id: unit.id, program_id: "", commit: "Get Drivers")
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Please select a valid unit and term.")
+      expect(response.body).not_to include(%q(action="/selected_drivers"))
     end
   end
 
