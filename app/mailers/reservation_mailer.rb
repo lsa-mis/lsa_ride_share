@@ -5,7 +5,7 @@ class ReservationMailer < ApplicationMailer
   include MailerHelper
 
   def car_reservation_created(conflict_days_message = " ")
-    @recipients = @reservation.program.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @recipients = @reservation.program.unit.notification_email
     set_subject_email_type_recurring_rule("created")
     @conflict_days_message = conflict_days_message
     mail(to: @recipients, subject: @subject)
@@ -150,7 +150,7 @@ class ReservationMailer < ApplicationMailer
     subject = "Admin copy: " + params[:subject]
     @message = params[:message]
     user = params[:user]
-    unit_email = reservation.program.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    unit_email = reservation.program.unit.notification_email
     mail(to: unit_email, subject: subject)
   end
 
@@ -160,7 +160,8 @@ class ReservationMailer < ApplicationMailer
     @unit = Unit.find(params[:unit_id])
     @name = params[:name]
     @recipient = "#{params[:uniqname]}@umich.edu"
-    @unit_email = @unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @unit_email = @unit.notification_email
+    @contact_phone = @unit.contact_phone
     @email_type = "admin"
     mail(to: @recipient, subject: subject)
   end
@@ -172,7 +173,7 @@ class ReservationMailer < ApplicationMailer
     @message = params[:message]
     @user = params[:user]
     @unit = Unit.find(params[:unit_id])
-    @unit_email = @unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @unit_email = @unit.notification_email
     mail(to: @unit_email, subject: subject)
   end
 
@@ -180,7 +181,7 @@ class ReservationMailer < ApplicationMailer
     @import_result = params[:import_result]
     unit = Unit.find(params[:unit_id])
     user = params[:user]
-    unit_email = unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    unit_email = unit.notification_email
     mail(to: unit_email, subject: 'Reservation Import Report for unit: ' + unit.name)
   end
   private 
@@ -189,8 +190,8 @@ class ReservationMailer < ApplicationMailer
     @reservation = params[:reservation]
     @start_time = show_date_time(@reservation.start_time + 15.minute)
     @end_time = show_date_time(@reservation.end_time - 15.minute)
-    @contact_phone = @reservation.program.unit.unit_preferences.find_by(name: "contact_phone").value.presence || ""
-    @unit_email = @reservation.program.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @contact_phone = @reservation.program.unit.contact_phone
+    @unit_email = @reservation.program.unit.notification_email
   end
 
   def set_driver_name
