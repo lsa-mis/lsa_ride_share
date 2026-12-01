@@ -4,12 +4,23 @@
     <meta content='text/html; charset=UTF-8' http-equiv='Content-Type' />
   </head>
   <body>
-    <p>
-      The following email was sent to these student drivers
-      <%= @selected_drivers_students %>
-      and these managers
-      <%= @selected_drivers_managers %>
-    </p>
+    <p>The following email was sent to:</p>
+    <% if @selected_drivers_students.present? %>
+      <p><strong>Student drivers:</strong></p>
+      <ul>
+        <% @selected_drivers_students.each do |uniqname, name| %>
+          <li><%= name %> (<%= uniqname %>)</li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if @selected_drivers_managers.present? %>
+      <p><strong>Managers:</strong></p>
+      <ul>
+        <% @selected_drivers_managers.each do |uniqname, name| %>
+          <li><%= name %> (<%= uniqname %>)</li>
+        <% end %>
+      </ul>
+    <% end %>
     <p>
       <%= raw(@message) %>
     </p>

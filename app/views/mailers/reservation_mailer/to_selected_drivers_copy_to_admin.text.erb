@@ -1,7 +1,17 @@
+The following email was sent to:
+<% if @selected_drivers_students.present? %>
 
-The following email was sent to these student drivers
-<%= @selected_drivers_students %>
-and these managers
-<%= @selected_drivers_managers %>  
+Student drivers:
+<% @selected_drivers_students.each do |uniqname, name| %>
+  - <%= name %> (<%= uniqname %>)
+<% end %>
+<% end %>
+<% if @selected_drivers_managers.present? %>
 
-<%= raw(@message) %>
+Managers:
+<% @selected_drivers_managers.each do |uniqname, name| %>
+  - <%= name %> (<%= uniqname %>)
+<% end %>
+<% end %>
+
+<%= strip_tags(@message) %>
