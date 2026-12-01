@@ -17,6 +17,7 @@ class ApplicationMailer < ActionMailer::Base
 
   def reply_to_email
     unit = params[:reservation]&.program&.unit
+    unit ||= Unit.find_by(id: params[:unit_id]) if params[:unit_id].present?
     return Unit::DEFAULT_NOTIFICATION_EMAIL unless unit.present?
     unit.notification_email
   end
