@@ -155,7 +155,7 @@ class ReservationsController < ApplicationController
       ReservationMailer.with(unit_id: unit_id, uniqname: uniqname, name: name, subject: subject, message: message, user: current_user).to_selected_drivers.deliver_now
     end
     ReservationMailer.with(unit_id: unit_id,subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students_hash, selected_drivers_managers_hash).deliver_now
-    redirect_to email_to_drivers_path(report_params), notice: "Emails were sent." 
+    redirect_to email_to_drivers_path(report_params), notice: "Emails were sent.", status: :see_other
   end
 
   def import_reservations_page
@@ -196,13 +196,12 @@ class ReservationsController < ApplicationController
     message = params[:message]
     day = params[:day].to_date
     authorize Reservation
-    fail
     @selected_reservations.each do |id|
       reservation = Reservation.find(id)
       ReservationMailer.with(reservation: reservation, subject: subject, message: message, user: current_user).to_selected_reservations.deliver_now
     end
     ReservationMailer.with(subject: subject, message: message, user: current_user).to_selected_reservations_copy_to_admin(@selected_reservations).deliver_now
-    redirect_to day_reservations_path(day), notice: "Emails were sent." 
+    redirect_to day_reservations_path(day), notice: "Emails were sent.", status: :see_other 
   end
 
   # GET /reservations/1 or /reservations/1.json

@@ -5,7 +5,7 @@
   <h1>Please fill out the form to send an email to the selected reservations</h1>
   <% email_url = send_email_to_selected_reservations_path %>
 <% end %>
-<%= form_with url: email_url, method: :get do |form| %>
+<%= form_with url: email_url, method: :post do |form| %>
   <div class="grid grid-cols-1">
     <div class="my-5">
       <%= label_tag 'subject', 'Subject *', class: "fancy_label" %>
