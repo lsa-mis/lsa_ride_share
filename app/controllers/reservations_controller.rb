@@ -133,13 +133,12 @@ class ReservationsController < ApplicationController
     subject = params[:subject]
 
     # only the user's own units
-    unit = @units.find_by(id: params[:unit_id])
+    unit = @units.includes(:unit_preferences).find_by(id: params[:unit_id])
     term = Term.find_by(id: params[:term_id])
     if unit.nil? || term.nil?
       redirect_to email_to_drivers_path, alert: "Please select a valid unit and term.", status: :see_other
       return
     end
-    unit_id = unit.id
 
     # { "Student" => [uniqnames], "Instructor" => [uniqnames], "Manager" => [uniqnames] }
     selected = selected_drivers_params(:selected_drivers)
@@ -154,9 +153,9 @@ class ReservationsController < ApplicationController
     selected_drivers_managers_hash = names_by_uniqname(Manager, selected_drivers_managers)
 
     selected_drivers_students_hash.merge(selected_drivers_managers_hash).each do |uniqname, name|
-      ReservationMailer.with(unit_id: unit_id, uniqname: uniqname, name: name, subject: subject, message: message, user: current_user).to_selected_drivers.deliver_now
+      ReservationMailer.with(unit: unit, uniqname: uniqname, name: name, subject: subject, message: message, user: current_user).to_selected_drivers.deliver_now
     end
-    ReservationMailer.with(unit_id: unit_id, subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students_hash, selected_drivers_managers_hash).deliver_now
+    ReservationMailer.with(unit: unit, subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students_hash, selected_drivers_managers_hash).deliver_now
     redirect_to email_to_drivers_path(drivers_report_params), notice: "Emails were sent.", status: :see_other
   end
 

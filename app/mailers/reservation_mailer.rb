@@ -157,7 +157,7 @@ class ReservationMailer < ApplicationMailer
   def to_selected_drivers
     subject = params[:subject]
     @message = params[:message]
-    @unit = Unit.find(params[:unit_id])
+    @unit = params[:unit]
     @name = params[:name]
     @recipient = "#{params[:uniqname]}@umich.edu"
     @unit_email = @unit.notification_email
@@ -173,7 +173,7 @@ class ReservationMailer < ApplicationMailer
     subject = "Admin copy: " + params[:subject]
     @message = params[:message]
     @user = params[:user]
-    @unit = Unit.find(params[:unit_id])
+    @unit = params[:unit]
     @unit_email = @unit.notification_email
     mail(to: @unit_email, subject: subject)
     EmailLog.create(sent_from_model: "Unit", record_id: @unit.id, email_type: "admin_to_selected_drivers",

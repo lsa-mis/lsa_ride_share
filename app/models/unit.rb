@@ -30,8 +30,13 @@ class Unit < ApplicationRecord
 
   private
 
+    # uses preloaded unit_preferences when available (e.g. Unit.includes(:unit_preferences))
     def preference_value(name)
-      unit_preferences.find_by(name: name)&.value
+      if unit_preferences.loaded?
+        unit_preferences.find { |preference| preference.name == name }&.value
+      else
+        unit_preferences.find_by(name: name)&.value
+      end
     end
 
 end
