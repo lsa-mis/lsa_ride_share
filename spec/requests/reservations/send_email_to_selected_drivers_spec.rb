@@ -52,6 +52,19 @@ RSpec.describe "ReservationsController#send_email_to_selected_drivers", type: :r
     expect(ActionMailer::Base.deliveries.size).to eq(3)
   end
 
+  it "creates an email log row for each recipient" do
+    expect {
+      post send_email_to_selected_drivers_path, params: base_params.merge(
+        selected_drivers: { Student: [approved_student.uniqname], Instructor: [instructor.uniqname] }
+      )
+    }.to change(EmailLog, :count).by(2)
+
+    logs = EmailLog.where(sent_from_model: "Unit", record_id: unit.id, email_type: "to_selected_drivers")
+    expect(logs.pluck(:sent_to)).to contain_exactly("#{approved_student.uniqname}@umich.edu", "#{instructor.uniqname}@umich.edu")
+    expect(logs.pluck(:sent_by).uniq).to eq([User.find_by(uniqname: admin_user.uniqname).id])
+    expect(logs.pluck(:sent_at)).to all(be_present)
+  end
+
   it "sends nothing when no drivers are selected" do
     post send_email_to_selected_drivers_path, params: base_params.merge(
       selected_drivers: { Student: [""] }

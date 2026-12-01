@@ -162,8 +162,9 @@ class ReservationMailer < ApplicationMailer
     @recipient = "#{params[:uniqname]}@umich.edu"
     @unit_email = @unit.notification_email
     @contact_phone = @unit.contact_phone
-    @email_type = "admin"
     mail(to: @recipient, subject: subject)
+    EmailLog.create(sent_from_model: "Unit", record_id: @unit.id, email_type: "to_selected_drivers",
+                    sent_to: @recipient, sent_by: params[:user].id, sent_at: DateTime.now)
   end
 
   def to_selected_drivers_copy_to_admin(selected_drivers_students, selected_drivers_managers)
