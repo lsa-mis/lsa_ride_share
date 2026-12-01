@@ -130,7 +130,7 @@ class ReservationsController < ApplicationController
   def send_email_to_selected_drivers
     authorize Reservation
     # { "Student" => [uniqnames], "Instructor" => [uniqnames], "Manager" => [uniqnames] }
-    selected_drivers_students = params[:selected_drivers][:Student]
+    selected_drivers_students = params[:selected_drivers][:Student] || []
     selected_drivers_managers = params[:selected_drivers][:Instructor] || []
     selected_drivers_managers += params[:selected_drivers][:Manager] || []
     message = params[:message]
@@ -140,17 +140,24 @@ class ReservationsController < ApplicationController
     report_params = { term_id: params[:term_id], unit_id: params[:unit_id], program_id: params[:program_id],
                       commit: "Run Report", format: "html" }
     # TODO: send params[:subject] and params[:message] to selected_drivers (uniqnames)
+    # { student.uniqname => student.name, ... }
+    selected_drivers_students_hash = {}
     selected_drivers_students.each do |uniqname|
       driver = Student.find_by(uniqname: uniqname)
+      next unless driver
+      selected_drivers_students_hash[driver.uniqname] = driver.name
       ReservationMailer.with(unit_id: unit_id, driver: driver, subject: subject, message: message, type: "student", user: current_user).to_selected_drivers.deliver_now
     end
-    selected_drivers_managers.each do |uniqname|
+    # { manager.uniqname => manager.name, ... }
+    selected_drivers_managers_hash = {}
+    selected_drivers_managers.uniq.each do |uniqname|
       driver = Manager.find_by(uniqname: uniqname)
+      next unless driver
+      selected_drivers_managers_hash[driver.uniqname] = driver.name
       ReservationMailer.with(unit_id: unit_id, driver: driver, subject: subject, message: message, type: "manager", user: current_user).to_selected_drivers.deliver_now
     end
-    ReservationMailer.with(unit_id: unit_id,subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students, selected_drivers_managers).deliver_now
+    ReservationMailer.with(unit_id: unit_id,subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students_hash, selected_drivers_managers_hash).deliver_now
     redirect_to email_to_drivers_path(report_params), notice: "Emails were sent." 
-    # redirect_to email_to_drivers_path(report_params), notice: "Sending email to #{selected_drivers.count} driver(s) is not implemented yet."
   end
 
   def import_reservations_page
