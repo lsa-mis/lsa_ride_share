@@ -245,3 +245,8 @@
 
   </div>
 </nav>
+<% unless Rails.env.production? %>
+  <div class="bg-blue-900 text-white text-right px-4 sm:px-8 pb-2">
+    <span role="status" aria-label="Current environment"><%= Rails.env.capitalize %> Environment</span>
+  </div>
+<% end %>
