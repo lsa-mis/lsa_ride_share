@@ -1,6 +1,4 @@
 class ReservationsController < ApplicationController
-  include ApprovedDriversQuery
-
   before_action :auth_user
   before_action :set_calendar_reservations, only: %i[ index week_calendar ]
   before_action :set_reservation, only: %i[ show edit update
@@ -92,73 +90,6 @@ class ReservationsController < ApplicationController
     render :email_form, status: 422
   end
 
-  def email_to_drivers
-    authorize Reservation
-    @terms = Term.sorted
-    @term_id = params[:term_id].present? ? params[:term_id].to_i : Term.current.first&.id
-    # only the user's own units
-    unit = @units.find_by(id: params[:unit_id]) if params[:unit_id].present?
-    @unit_id = unit&.id
-    @programs = Program.where(unit_id: @unit_id || session[:unit_ids]).data(@term_id).order(:title)
-
-    if params[:commit]
-      term = Term.find_by(id: @term_id)
-      if unit.nil? || term.nil?
-        flash.now[:alert] = "Please select a valid unit and term."
-        return
-      end
-      records = ActiveRecord::Base.connection.exec_query(approved_drivers_sql(term.id, unit.id, params[:program_id]))
-      @headers = records.columns
-      @data = records.rows
-      @metrics = { ' ' => "Approved Drivers for #{unit.name} #{term.name}", 'Total' => records.count }
-    end
-  end
-
-  def selected_drivers
-    authorize Reservation
-    @selected_drivers = selected_drivers_params(:drivers)
-    if @selected_drivers.blank?
-      redirect_to email_to_drivers_path(drivers_report_params), alert: "Please select at least one driver.", status: :see_other
-      return
-    end
-    @term_id = params[:term_id]
-    @unit_id = params[:unit_id]
-    @program_id = params[:program_id]
-    render :email_form, status: 422
-  end
-
-  def send_email_to_selected_drivers
-    authorize Reservation
-    message = params[:message]
-    subject = params[:subject]
-
-    # only the user's own units
-    unit = @units.includes(:unit_preferences).find_by(id: params[:unit_id])
-    term = Term.find_by(id: params[:term_id])
-    if unit.nil? || term.nil?
-      redirect_to email_to_drivers_path, alert: "Please select a valid unit and term.", status: :see_other
-      return
-    end
-
-    # { "Student" => [uniqnames], "Instructor" => [uniqnames], "Manager" => [uniqnames] }
-    selected = selected_drivers_params(:selected_drivers)
-    selected_drivers_students = Array(selected["Student"])
-    selected_drivers_managers = Array(selected["Instructor"]) + Array(selected["Manager"])
-    if selected_drivers_students.empty? && selected_drivers_managers.empty?
-      redirect_to email_to_drivers_path(drivers_report_params), alert: "Please select at least one driver.", status: :see_other
-      return
-    end
-
-    selected_drivers_students_hash = names_by_uniqname(Student, selected_drivers_students)
-    selected_drivers_managers_hash = names_by_uniqname(Manager, selected_drivers_managers)
-
-    selected_drivers_students_hash.merge(selected_drivers_managers_hash).each do |uniqname, name|
-      ReservationMailer.with(unit: unit, uniqname: uniqname, name: name, subject: subject, message: message, user: current_user).to_selected_drivers.deliver_now
-    end
-    ReservationMailer.with(unit: unit, subject: subject, message: message, user: current_user).to_selected_drivers_copy_to_admin(selected_drivers_students_hash, selected_drivers_managers_hash).deliver_now
-    redirect_to email_to_drivers_path(drivers_report_params), notice: "Emails were sent.", status: :see_other
-  end
-
   def import_reservations_page
     if params[:unit_id].present?
       @unit_id = params[:unit_id]
@@ -202,7 +133,7 @@ class ReservationsController < ApplicationController
       ReservationMailer.with(reservation: reservation, subject: subject, message: message, user: current_user).to_selected_reservations.deliver_now
     end
     ReservationMailer.with(subject: subject, message: message, user: current_user).to_selected_reservations_copy_to_admin(@selected_reservations).deliver_now
-    redirect_to day_reservations_path(day), notice: "Emails were sent.", status: :see_other 
+    redirect_to day_reservations_path(day), notice: "Emails were sent." 
   end
 
   # GET /reservations/1 or /reservations/1.json
@@ -897,25 +828,6 @@ class ReservationsController < ApplicationController
     def set_reservation
       @reservation = Reservation.unscoped.find(params[:id])
       authorize @reservation
-    end
-
-    # Selected drivers grouped by driver_type: { "Student" => ["uniqname1", ...], "Manager" => [...] }
-    def selected_drivers_params(key)
-      params.fetch(key, {}).permit(Student: [], Instructor: [], Manager: []).to_h
-        .transform_values { |uniqnames| uniqnames.compact_blank.uniq }
-        .compact_blank
-    end
-
-    # query params to return to the email_to_drivers page with the same search results
-    def drivers_report_params
-      { term_id: params[:term_id], unit_id: params[:unit_id], program_id: params[:program_id], commit: "Get Drivers" }
-    end
-
-    # { driver.uniqname => driver.name, ... } for Student or Manager records
-    def names_by_uniqname(model, uniqnames)
-      model.where(uniqname: uniqnames).each_with_object({}) do |driver, result|
-        result[driver.uniqname] ||= driver.name
-      end
     end
 
     def set_terms_and_units

@@ -834,7 +834,7 @@ module ApplicationHelper
   end
 
   def contact_phone(reservation)
-    reservation.program.unit.contact_phone
+    reservation.program.unit.unit_preferences.find_by(name: "contact_phone").value.presence || ""
   end 
 
   def email_was_sent?(model, record, sent_record_ids = nil)

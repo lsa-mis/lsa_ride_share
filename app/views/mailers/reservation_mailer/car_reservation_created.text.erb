@@ -4,7 +4,7 @@ New transportation reservation for (<%= "#{@start_time} - #{@end_time}" %>) has 
 drivers and passengers are notified about conflicts. Please contact them in regards to the conflicts.
 <% end %>
 
-Reservation for:  <%= @reservation.display_name %> (<%= reservation_url(@reservation) %>)
+Reservation for:  <%= link_to "#{@reservation.display_name}", reservation_url(@reservation) %>
 ================================================================================================
 DATE: <%= "#{@start_time} - #{@end_time}" %>
 <% if @recurring_rule.present? %>
@@ -26,4 +26,4 @@ Passengers:
 Non UofM Passengers: <%= @non_uofm_passengers %>
 <% end %>
 
-Visit LSA RideShare (<%= all_root_url %>) to view, modify, or cancel reservations.
+Visit <%= link_to "LSA RideShare", all_root_url %> to view, modify, or cancel reservations.

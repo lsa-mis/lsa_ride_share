@@ -1,11 +1,5 @@
-<% if @selected_drivers.present? %>
-  <h1>Please fill out the form to send an email to the selected drivers</h1>
-  <% email_url = send_email_to_selected_drivers_path %>
-<% else %>
-  <h1>Please fill out the form to send an email to the selected reservations</h1>
-  <% email_url = send_email_to_selected_reservations_path %>
-<% end %>
-<%= form_with url: email_url, method: :post do |form| %>
+<h1>Please fill out the form to send an email to the selected reservations</h1>
+<%= form_with url: send_email_to_selected_reservations_path, method: :get do |form| %>
   <div class="grid grid-cols-1">
     <div class="my-5">
       <%= label_tag 'subject', 'Subject *', class: "fancy_label" %>
@@ -17,19 +11,8 @@
       <%= form.rich_text_area :message %>
     </div>
 
-    <% if @selected_drivers.present? %>
-      <% @selected_drivers.each do |driver_type, uniqnames| %>
-        <% uniqnames.each do |uniqname| %>
-          <%= hidden_field_tag "selected_drivers[#{driver_type}][]", uniqname, id: nil %>
-        <% end %>
-      <% end %>
-      <%= hidden_field_tag :term_id, @term_id %>
-      <%= hidden_field_tag :unit_id, @unit_id %>
-      <%= hidden_field_tag :program_id, @program_id %>
-    <% else %>
-      <input type="hidden" id="day" name="day" value=<%= @day %>>
-      <input type="hidden" id="selected_reservations" name="selected_reservations" value="<%= @selected_reservations %>">
-    <% end %>
+    <input type="hidden" id="day" name="day" value=<%= @day %>>
+    <input type="hidden" id="selected_reservations" name="selected_reservations" value="<%= @selected_reservations %>">
     <div class="inline">
       <%= submit_tag 'Send Email', class: "secondary_blue_button"  %>
     </div>
