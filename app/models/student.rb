@@ -26,6 +26,7 @@ class Student < ApplicationRecord
   has_many :notes, as: :noteable, dependent: :destroy
 
   encrypts :phone_number
+  normalizes :phone_number, with: -> phone_number { phone_number.strip.presence }
   normalizes :preferred_name, with: -> preferred_name { preferred_name.strip.presence }
 
   validates :uniqname, uniqueness: { scope: :program, message: "is already in the program list" }
