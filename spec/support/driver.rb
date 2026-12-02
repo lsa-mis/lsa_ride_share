@@ -22,24 +22,6 @@ end
 
 Capybara.javascript_driver = :selenium_chrome_headless
 
-# Capybara 3.40 resets the session with CDP "Storage.clearDataForOrigin" and origin "*",
-# which newer Chrome versions reject ("* is not a valid URL").
-# When that happens, clear the browser cookies instead (that also resets the Rails session).
-require "capybara/selenium/driver"
-require "capybara/selenium/driver_specializations/chrome_driver"
-
-module ChromeClearStorageFix
-  private
-
-  def execute_cdp(cmd, params = {})
-    super
-  rescue Selenium::WebDriver::Error::InvalidArgumentError
-    raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
-    super("Network.clearBrowserCookies")
-  end
-end
-Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeClearStorageFix)
-
 RSpec.configure do |config|
   config.before(:each, type: :system) do
     driven_by ENV['SHOW_BROWSER'] ? :selenium_chrome : :selenium_chrome_headless

@@ -5,7 +5,7 @@ Please email <%= @unit_email %> or call the office at: <%= @contact_phone %> if 
 Thank you,
 Your <%= @reservation.program.unit.name %> RideShare Team
 
-Reservation for  <%= @reservation.display_name %> (<%= reservation_url(@reservation) %>) summary:
+Reservation for  <%= link_to "#{@reservation.display_name}", reservation_url(@reservation) %> summary:
 
 DATE: <%= "#{@start_time} - #{@end_time}" %>
 <% if @reservation.car.present? %>
@@ -24,4 +24,4 @@ Passengers:
 Non UofM Passengers: <%= @non_uofm_passengers %>
 <% end %>
 
-Visit LSA RideShare (<%= all_root_url %>) to view, modify, or cancel reservations.
+Visit <%= link_to "LSA RideShare", all_root_url %> to view, modify, or cancel reservations.
