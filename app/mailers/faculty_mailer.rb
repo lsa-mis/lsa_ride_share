@@ -22,8 +22,8 @@ class FacultyMailer < ApplicationMailer
 
   def set_faculty_survey
     @faculty_survey = params[:faculty_survey]
-    @contact_phone = @faculty_survey.unit.unit_preferences.find_by(name: "contact_phone").value.presence || ""
-    @unit_email = @faculty_survey.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @contact_phone = @faculty_survey.unit.contact_phone
+    @unit_email = @faculty_survey.unit.notification_email
   end
 
   def create_email_log_records(email_type:)
