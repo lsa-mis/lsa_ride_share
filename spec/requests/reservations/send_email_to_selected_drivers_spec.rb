@@ -4,9 +4,9 @@ RSpec.describe "ReservationsController#send_email_to_selected_drivers", type: :r
   let!(:unit) { create(:unit) }
   let!(:other_unit) { create(:unit) }
   let!(:term) { create(:term) }
-  let!(:instructor) { create(:manager, mvr_status: "Approved until 2030-01-01") }
+  let!(:instructor) { create(:manager, mvr_status: "Approved until 2030-01-01", phone_number: "734-555-0100") }
   let!(:program) { create(:program, unit: unit, term: term, instructor: instructor) }
-  let!(:approved_student) { create(:student, program: program, mvr_status: "Approved until 2030-01-01") }
+  let!(:approved_student) { create(:student, program: program, mvr_status: "Approved until 2030-01-01", phone_number: "734-555-0101") }
   let!(:admin_user) { create(:user) }
 
   let(:base_params) do
@@ -33,6 +33,16 @@ RSpec.describe "ReservationsController#send_email_to_selected_drivers", type: :r
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(approved_student.uniqname, %q(action="/selected_drivers"))
+    end
+
+    it "does not list approved drivers without a phone number" do
+      no_phone_student = create(:student, program: program, mvr_status: "Approved until 2030-01-01", phone_number: "")
+
+      get email_to_drivers_path(term_id: term.id, unit_id: unit.id, program_id: "", commit: "Get Drivers")
+
+      expect(no_phone_student.reload.phone_number).to be_nil
+      expect(response.body).to include(approved_student.uniqname)
+      expect(response.body).not_to include(no_phone_student.uniqname)
     end
 
     it "shows an alert instead of drivers for a unit the user does not belong to" do
