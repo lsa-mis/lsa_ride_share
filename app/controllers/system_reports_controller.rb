@@ -445,7 +445,8 @@ class SystemReportsController < ApplicationController
           JOIN students AS students ON programs.id = students.program_id
           WHERE programs.term_id = #{@term_id} AND programs.unit_id = #{@unit_id}
             AND students.mvr_status LIKE 'Approved%' 
-            AND students.canvas_course_complete_date IS NOT NULL AND students.meeting_with_admin_date IS NOT NULL"
+            AND students.canvas_course_complete_date IS NOT NULL AND students.meeting_with_admin_date IS NOT NULL
+            AND students.phone_number IS NOT NULL"
         if params[:program_id].present?
           sql += " AND programs.id = #{params[:program_id].to_i}"
         end
@@ -460,7 +461,8 @@ class SystemReportsController < ApplicationController
           JOIN managers AS managers ON programs.instructor_id = managers.id
           WHERE programs.term_id = #{@term_id} AND programs.unit_id = #{@unit_id}
             AND managers.mvr_status LIKE 'Approved%' 
-            AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL"
+            AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL
+            AND managers.phone_number IS NOT NULL"
         if params[:program_id].present?
           sql += " AND programs.id = #{params[:program_id].to_i}"
         end
@@ -476,7 +478,8 @@ class SystemReportsController < ApplicationController
           JOIN managers AS managers ON managers.id = managers_programs.manager_id
           WHERE programs.term_id = #{@term_id} AND programs.unit_id = #{@unit_id}
             AND managers.mvr_status LIKE 'Approved%'
-            AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL"
+            AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL
+            AND managers.phone_number IS NOT NULL"
         if params[:program_id].present?
           sql += " AND programs.id = #{params[:program_id].to_i}"
         end

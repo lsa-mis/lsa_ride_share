@@ -26,6 +26,7 @@ class Manager < ApplicationRecord
   validates :uniqname, uniqueness: true
 
   encrypts :phone_number
+  normalizes :phone_number, with: -> phone_number { phone_number.strip.presence }
 
   def instructor
     Program.current_term.where(instructor: self)
