@@ -20,7 +20,9 @@ module ApprovedDriversQuery
         JOIN students AS students ON programs.id = students.program_id
         WHERE programs.term_id = #{term_id} AND programs.unit_id = #{unit_id}
           AND students.mvr_status LIKE 'Approved%'
-          AND students.canvas_course_complete_date IS NOT NULL AND students.meeting_with_admin_date IS NOT NULL#{program_filter}
+          AND students.canvas_course_complete_date IS NOT NULL 
+          AND students.meeting_with_admin_date IS NOT NULL
+          AND students.phone_number IS NOT NULL#{program_filter}
       UNION
         SELECT managers.first_name || ' ' || managers.last_name AS driver_name,
         managers.uniqname as uniqname,
@@ -32,7 +34,9 @@ module ApprovedDriversQuery
         JOIN managers AS managers ON programs.instructor_id = managers.id
         WHERE programs.term_id = #{term_id} AND programs.unit_id = #{unit_id}
           AND managers.mvr_status LIKE 'Approved%'
-          AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL#{program_filter}
+          AND managers.canvas_course_complete_date IS NOT NULL 
+          AND managers.meeting_with_admin_date IS NOT NULL
+          AND managers.phone_number IS NOT NULL#{program_filter}
       UNION
         SELECT (managers.first_name || ' ' || managers.last_name) AS driver_name,
         managers.uniqname as uniqname,
@@ -45,7 +49,9 @@ module ApprovedDriversQuery
         JOIN managers AS managers ON managers.id = managers_programs.manager_id
         WHERE programs.term_id = #{term_id} AND programs.unit_id = #{unit_id}
           AND managers.mvr_status LIKE 'Approved%'
-          AND managers.canvas_course_complete_date IS NOT NULL AND managers.meeting_with_admin_date IS NOT NULL#{program_filter}
+          AND managers.canvas_course_complete_date IS NOT NULL 
+          AND managers.meeting_with_admin_date IS NOT NULL
+          AND managers.phone_number IS NOT NULL#{program_filter}
       ORDER BY program, driver_type, driver_name"
     end
 end
