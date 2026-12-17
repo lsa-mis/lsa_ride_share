@@ -1,11 +1,11 @@
 class ReservationMailer < ApplicationMailer
-  before_action :set_reservation, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report ]
-  before_action :set_driver_name, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report ]
-  before_action :set_passengers, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report ]
+  before_action :set_reservation, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report to_selected_drivers to_selected_drivers_copy_to_admin]
+  before_action :set_driver_name, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report to_selected_drivers to_selected_drivers_copy_to_admin]
+  before_action :set_passengers, except: %i[ to_selected_reservations_copy_to_admin import_reservations_report to_selected_drivers to_selected_drivers_copy_to_admin]
   include MailerHelper
 
   def car_reservation_created(conflict_days_message = " ")
-    @recipients = @reservation.program.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @recipients = @reservation.program.unit.notification_email
     set_subject_email_type_recurring_rule("created")
     @conflict_days_message = conflict_days_message
     mail(to: @recipients, subject: @subject)
@@ -150,15 +150,41 @@ class ReservationMailer < ApplicationMailer
     subject = "Admin copy: " + params[:subject]
     @message = params[:message]
     user = params[:user]
-    unit_email = reservation.program.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    unit_email = reservation.program.unit.notification_email
     mail(to: unit_email, subject: subject)
+  end
+
+  def to_selected_drivers
+    subject = params[:subject]
+    @message = params[:message]
+    @unit = params[:unit]
+    @name = params[:name]
+    @recipient = "#{params[:uniqname]}@umich.edu"
+    @unit_email = @unit.notification_email
+    @contact_phone = @unit.contact_phone
+    mail(to: @recipient, subject: subject)
+    EmailLog.create(sent_from_model: "Unit", record_id: @unit.id, email_type: "to_selected_drivers",
+                    sent_to: @recipient, sent_by: params[:user].id, sent_at: DateTime.now)
+  end
+
+  def to_selected_drivers_copy_to_admin(selected_drivers_students, selected_drivers_managers)
+    @selected_drivers_students = selected_drivers_students
+    @selected_drivers_managers = selected_drivers_managers
+    subject = "Admin copy: " + params[:subject]
+    @message = params[:message]
+    @user = params[:user]
+    @unit = params[:unit]
+    @unit_email = @unit.notification_email
+    mail(to: @unit_email, subject: subject)
+    EmailLog.create(sent_from_model: "Unit", record_id: @unit.id, email_type: "admin_to_selected_drivers",
+                    sent_to: @unit_email, sent_by: @user.id, sent_at: DateTime.now)
   end
 
   def import_reservations_report
     @import_result = params[:import_result]
     unit = Unit.find(params[:unit_id])
     user = params[:user]
-    unit_email = unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    unit_email = unit.notification_email
     mail(to: unit_email, subject: 'Reservation Import Report for unit: ' + unit.name)
   end
   private 
@@ -167,8 +193,8 @@ class ReservationMailer < ApplicationMailer
     @reservation = params[:reservation]
     @start_time = show_date_time(@reservation.start_time + 15.minute)
     @end_time = show_date_time(@reservation.end_time - 15.minute)
-    @contact_phone = @reservation.program.unit.unit_preferences.find_by(name: "contact_phone").value.presence || ""
-    @unit_email = @reservation.program.unit.unit_preferences.find_by(name: "notification_email").value.presence || "lsa-rideshare-admins@umich.edu"
+    @contact_phone = @reservation.program.unit.contact_phone
+    @unit_email = @reservation.program.unit.notification_email
   end
 
   def set_driver_name

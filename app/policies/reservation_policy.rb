@@ -132,6 +132,18 @@ class ReservationPolicy < ApplicationPolicy
     user_in_access_group?
   end
 
+  def email_to_drivers?
+    user_in_access_group?
+  end
+
+  def selected_drivers?
+    user_in_access_group?
+  end
+
+  def send_email_to_selected_drivers?
+    user_in_access_group?
+  end
+
   def import_reservations_page?
     user_in_access_group?
   end

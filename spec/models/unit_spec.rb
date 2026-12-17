@@ -36,4 +36,39 @@ RSpec.describe Unit, type: :model do
     end
   end
 
+  describe "contact preferences" do
+    let(:unit) { create(:unit) }
+
+    def add_preference(name, value)
+      create(:unit_preference, unit: unit, name: name, value: value, pref_type: :string, description: name)
+    end
+
+    describe "#notification_email" do
+      it "returns the unit's notification email preference" do
+        add_preference("notification_email", "unit@umich.edu")
+        expect(unit.notification_email).to eq("unit@umich.edu")
+      end
+
+      it "falls back to the default when the preference is blank" do
+        add_preference("notification_email", "")
+        expect(unit.notification_email).to eq(Unit::DEFAULT_NOTIFICATION_EMAIL)
+      end
+
+      it "falls back to the default when the preference is missing" do
+        expect(unit.notification_email).to eq(Unit::DEFAULT_NOTIFICATION_EMAIL)
+      end
+    end
+
+    describe "#contact_phone" do
+      it "returns the unit's contact phone preference" do
+        add_preference("contact_phone", "734-555-0100")
+        expect(unit.contact_phone).to eq("734-555-0100")
+      end
+
+      it "returns an empty string when the preference is missing" do
+        expect(unit.contact_phone).to eq("")
+      end
+    end
+  end
+
 end
